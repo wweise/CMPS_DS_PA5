@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>CMPS 260: Prototype Trees and Graphs</title>
+    <style>* { font-family: monospace; }</style>
+    <script>
+      console.log("Project");
+
+      // -------- Binary Search Tree (prototype) --------
+      function Node(key) {
+        this.key = key;
+        this.left = null;
+        this.right = null;
+      }
+
+      function BinarySearchTree() {
+        this.root = null;
+      }
+
+      // helper: insertNode
+      BinarySearchTree.prototype._insertNode = function(node, newNode) {
+        if (newNode.key < node.key) {
+          if (node.left === null) node.left = newNode;
+          else this._insertNode(node.left, newNode);
+        } else {
+          if (node.right === null) node.right = newNode;
+          else this._insertNode(node.right, newNode);
+        }
+      };
+
+      BinarySearchTree.prototype.insert = function(key) {
+        var newNode = new Node(key);
+        if (this.root === null) this.root = newNode;
+        else this._insertNode(this.root, newNode);
+      };
+
+      BinarySearchTree.prototype._inOrder = function(node, callback) {
+        if (node !== null) {
+          this._inOrder(node.left, callback);
+          callback(node.key);
+          this._inOrder(node.right, callback);
+        }
+      };
+      BinarySearchTree.prototype.inOrderTraverse = function(callback) {
+        this._inOrder(this.root, callback);
+      };
+
+      BinarySearchTree.prototype._preOrder = function(node, callback) {
+        if (node !== null) {
+          callback(node.key);
+          this._preOrder(node.left, callback);
+          this._preOrder(node.right, callback);
+        }
+      };
+      BinarySearchTree.prototype.preOrderTraverse = function(callback) {
+        this._preOrder(this.root, callback);
+      };
+
+      BinarySearchTree.prototype._postOrder = function(node, callback) {
+        if (node !== null) {
+          this._postOrder(node.left, callback);
+          this._postOrder(node.right, callback);
+          callback(node.key);
+        }
+      };
+      BinarySearchTree.prototype.postOrderTraverse = function(callback) {
+        this._postOrder(this.root, callback);
+      };
+
+      BinarySearchTree.prototype.min = function() {
+        var node = this.root;
+        if (!node) return null;
+        while (node.left !== null) node = node.left;
+        return node.key;
+      };
+
+      BinarySearchTree.prototype.max = function() {
+        var node = this.root;
+        if (!node) return null;
+        while (node.right !== null) node = node.right;
+        return node.key;
+      };
+
+      BinarySearchTree.prototype.search = function(key) {
+        var node = this.root;
+        while (node !== null) {
+          if (key < node.key) node = node.left;
+          else if (key > node.key) node = node.right;
+          else return true;
+        }
+        return false;
+      };
+
+      BinarySearchTree.prototype.print = function() {
+        function printNode(node) {
+          if (node !== null) {
+            var L = node.left ? node.left.key : "None";
+            var R = node.right ? node.right.key : "None";
+            console.log(L + " <-- " + node.key + " --> " + R);
+            printNode(node.left);
+            printNode(node.right);
+          }
+        }
+        console.log("===tree===");
+        printNode(this.root);
+        console.log("==========");
+      };
+
+      function printNode(value) { console.log(value); }
+
+      // Build the book tree (includes 6)
+      var tree = new BinarySearchTree();
+      [11,7,15,5,9,13,20,3,6,8,10,12,14,18,25].forEach(k => tree.insert(k));
+      tree.print();
+
+      console.log("In-order (sorted):");
+      tree.inOrderTraverse(printNode);
+
+      console.log("Pre-order:");
+      tree.preOrderTraverse(printNode);
+
+      console.log("Post-order:");
+      tree.postOrderTraverse(printNode);
+
+      console.log("Min:", tree.min());
+      console.log("Max:", tree.max());
+      console.log("Search 13:", tree.search(13));
+      console.log("Search 99:", tree.search(99));
+
+      // Copy balanced tree: collect keys in-order, then insert median-first
+      function buildBalancedBSTFromSorted(sorted) {
+        var t = new BinarySearchTree();
+        function insertMedian(lo, hi) {
+          if (lo > hi) return;
+          var mid = Math.floor((lo + hi) / 2);
+          t.insert(sorted[mid]);
+          insertMedian(lo, mid - 1);
+          insertMedian(mid + 1, hi);
+        }
+        insertMedian(0, sorted.length - 1);
+        return t;
+      }
+
+      var keysSorted = [];
+      tree.inOrderTraverse(function(k){ keysSorted.push(k); });
+      console.log("Collected keys (in-order):", keysSorted);
+
+      var balancedCopy = buildBalancedBSTFromSorted(keysSorted);
+      console.log("Balanced copy:");
+      balancedCopy.print();
+
+      // -------- Graph (prototype) --------
+      function Graph() {
+        this.vertices = [];
+        this.adjList = {};
+      }
+
+      Graph.prototype.addVertex = function(v) {
+        if (!this.adjList.hasOwnProperty(v)) {
+          this.vertices.push(v);
+          this.adjList[v] = [];
+        }
+      };
+
+      Graph.prototype.addEdge = function(v, w) {
+        if (!this.adjList[v]) this.addVertex(v);
+        if (!this.adjList[w]) this.addVertex(w);
+        this.adjList[v].push(w);
+        this.adjList[w].push(v);
+      };
+
+      Graph.prototype.print = function() {
+        for (var i = 0; i < this.vertices.length; i++) {
+          var v = this.vertices[i];
+          console.log(v + " -> " + this.adjList[v].join(", "));
+        }
+      };
+
+      Graph.prototype.bfs = function(start, callback) {
+        var visited = {};
+        var queue = [];
+        visited[start] = true;
+        queue.push(start);
+        while (queue.length) {
+          var v = queue.shift();
+          if (callback) callback(v);
+          var neighbors = this.adjList[v];
+          for (var i = 0; i < neighbors.length; i++) {
+            var n = neighbors[i];
+            if (!visited[n]) { visited[n] = true; queue.push(n); }
+          }
+        }
+      };
+
+      Graph.prototype.dfs = function(start, callback) {
+        var visited = {};
+        var self = this;
+        (function visit(v){
+          visited[v] = true;
+          if (callback) callback(v);
+          var neighbors = self.adjList[v];
+          for (var i = 0; i < neighbors.length; i++) {
+            var n = neighbors[i];
+            if (!visited[n]) visit(n);
+          }
+        })(start);
+      };
+
+      var g = new Graph();
+      ["A","B","C","D","E","F"].forEach(v => g.addVertex(v));
+      g.addEdge("A","B");
+      g.addEdge("A","C");
+      g.addEdge("B","D");
+      g.addEdge("B","E");
+      g.addEdge("C","F");
+      console.log("Graph:");
+      g.print();
+      console.log("BFS from A:");
+      g.bfs("A", console.log);
+      console.log("DFS from A:");
+      g.dfs("A", console.log);
+
+      // -------- Prim's Minimum Spanning Tree --------
+      // Using adjacency matrix from the book style; INF -> Infinity
+      function primMST(graphMatrix) {
+        var V = graphMatrix.length;
+        var parent = new Array(V);
+        var key = new Array(V);
+        var mstSet = new Array(V);
+
+        for (var i = 0; i < V; i++) {
+          key[i] = Infinity;
+          mstSet[i] = false;
+          parent[i] = -1;
+        }
+        key[0] = 0;
+
+        function minKey(key, mstSet) {
+          var min = Infinity, minIndex = -1;
+          for (var v = 0; v < V; v++) {
+            if (!mstSet[v] && key[v] < min) {
+              min = key[v]; minIndex = v;
+            }
+          }
+          return minIndex;
+        }
+
+        for (var count = 0; count < V - 1; count++) {
+          var u = minKey(key, mstSet);
+          mstSet[u] = true;
+
+          for (var v = 0; v < V; v++) {
+            var w = graphMatrix[u][v];
+            if (w !== 0 && w !== Infinity && !mstSet[v] && w < key[v]) {
+              parent[v] = u;
+              key[v] = w;
+            }
+          }
+        }
+        return { parent: parent, key: key };
+      }
+
+      // Example graph (book-style) as adjacency matrix
+      // Vertices: 0..4 (A..E)
+      var INF = Infinity;
+      var matrix = [
+        [0, 2, 0, 6, 0],
+        [2, 0, 3, 8, 5],
+        [0, 3, 0, 0, 7],
+        [6, 8, 0, 0, 9],
+        [0, 5, 7, 9, 0]
+      ];
+
+      var mst = primMST(matrix);
+      console.log("Prim's MST edges and weights:");
+      for (var v = 1; v < mst.parent.length; v++) {
+        console.log(mst.parent[v] + " - " + v + " weight " + mst.key[v]);
+      }
+    </script>
+  </head>
+  <body>See console!</body>
+</html>
