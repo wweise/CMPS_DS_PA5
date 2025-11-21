@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>CMPS 260: Module 4 Programming Assignment</title>
+    <style> * { font-family: monospace; }</style>
+    <script>
+      console.log("The binary and binary search trees");
+
+      function BinarySearchTree() {
+        function Node(key) {
+          this.key = key;
+          this.left = null;
+          this.right = null;
+        }
+
+        var root = null;
+
+        function insertNode(node, newNode) {
+          if (newNode.key < node.key) {
+            if (node.left === null) {
+              node.left = newNode;
+            } else {
+              insertNode(node.left, newNode);
+            }
+          } else {
+            if (node.right === null) {
+              node.right = newNode;
+            } else {
+              insertNode(node.right, newNode);
+            }
+          }
+        }
+
+        this.insert = function(key) {
+          var newNode = new Node(key);
+          if (root === null) {
+            root = newNode;
+          } else {
+            insertNode(root, newNode);
+          }
+        };
+
+        this.search = function(key) {
+          function searchNode(node, key) {
+            if (node === null) return false;
+            if (key < node.key) return searchNode(node.left, key);
+            else if (key > node.key) return searchNode(node.right, key);
+            else return true;
+          }
+          return searchNode(root, key);
+        };
+
+        this.inOrderTraverse = function(callback) {
+          function inOrder(node) {
+            if (node !== null) {
+              inOrder(node.left);
+              callback(node.key);
+              inOrder(node.right);
+            }
+          }
+          inOrder(root);
+        };
+
+        this.preOrderTraverse = function(callback) {
+          function preOrder(node) {
+            if (node !== null) {
+              callback(node.key);
+              preOrder(node.left);
+              preOrder(node.right);
+            }
+          }
+          preOrder(root);
+        };
+
+        this.postOrderTraverse = function(callback) {
+          function postOrder(node) {
+            if (node !== null) {
+              postOrder(node.left);
+              postOrder(node.right);
+              callback(node.key);
+            }
+          }
+          postOrder(root);
+        };
+
+        this.min = function() {
+          var node = root;
+          while (node && node.left !== null) {
+            node = node.left;
+          }
+          return node ? node.key : null;
+        };
+
+        this.max = function() {
+          var node = root;
+          while (node && node.right !== null) {
+            node = node.right;
+          }
+          return node ? node.key : null;
+        };
+
+        this.print = function() {
+          function print(node) {
+            if (node !== null) {
+              var leftChild = node.left !== null ? node.left.key : "None";
+              var rightChild = node.right !== null ? node.right.key : "None";
+              console.log(leftChild + " <-- " + node.key + " --> " + rightChild);
+              print(node.left);
+              print(node.right);
+            }
+          }
+          console.log("===tree===");
+          print(root);
+          console.log("==========");
+        };
+      }
+
+      var tree = new BinarySearchTree();
+      tree.insert(11);
+      tree.insert(7);
+      tree.insert(15);
+      tree.insert(5);
+      tree.insert(9);
+      tree.insert(13);
+      tree.insert(20);
+      tree.insert(3);
+      tree.insert(6);
+      tree.insert(8);
+      tree.insert(10);
+      tree.insert(12);
+      tree.insert(14);
+      tree.insert(18);
+      tree.insert(25);
+      tree.print();
+
+      console.log("Tree traversal");
+      function printNode(value) { console.log(value); }
+
+      console.log("In-order:");
+      tree.inOrderTraverse(printNode);
+
+      console.log("Pre-order:");
+      tree.preOrderTraverse(printNode);
+
+      console.log("Post-order:");
+      tree.postOrderTraverse(printNode);
+
+      console.log("Searching for values in a tree");
+      console.log("Min:", tree.min());
+      console.log("Max:", tree.max());
+      console.log("Search 13:", tree.search(13));
+      console.log("Search 99:", tree.search(99));
+
+      console.log("Creating the Graph class");
+
+      function Graph() {
+        var vertices = [];
+        var adjList = {};
+
+        this.addVertex = function(v) {
+          vertices.push(v);
+          adjList[v] = [];
+        };
+
+        this.addEdge = function(v, w) {
+          adjList[v].push(w);
+          adjList[w].push(v);
+        };
+
+        this.print = function() {
+          for (var i = 0; i < vertices.length; i++) {
+            console.log(vertices[i] + " -> " + adjList[vertices[i]].join(", "));
+          }
+        };
+
+        this.bfs = function(startingVertex, callback) {
+          var visited = {};
+          var queue = [];
+          visited[startingVertex] = true;
+          queue.push(startingVertex);
+
+          while (queue.length > 0) {
+            var v = queue.shift();
+            if (callback) callback(v);
+            var neighbors = adjList[v];
+            for (var i = 0; i < neighbors.length; i++) {
+              var n = neighbors[i];
+              if (!visited[n]) {
+                visited[n] = true;
+                queue.push(n);
+              }
+            }
+          }
+        };
+
+        this.dfs = function(startingVertex, callback) {
+          var visited = {};
+          function dfsVisit(v) {
+            visited[v] = true;
+            if (callback) callback(v);
+            var neighbors = adjList[v];
+            for (var i = 0; i < neighbors.length; i++) {
+              var n = neighbors[i];
+              if (!visited[n]) {
+                dfsVisit(n);
+              }
+            }
+          }
+          dfsVisit(startingVertex);
+        };
+      }
+
+      var g = new Graph();
+      var vertices = ["A","B","C","D","E","F"];
+      for (var i=0; i<vertices.length; i++) g.addVertex(vertices[i]);
+      g.addEdge("A","B");
+      g.addEdge("A","C");
+      g.addEdge("B","D");
+      g.addEdge("B","E");
+      g.addEdge("C","F");
+      g.print();
+
+      console.log("Graph traversals");
+      console.log("BFS from A:");
+      g.bfs("A", console.log);
+      console.log("DFS from A:");
+      g.dfs("A", console.log);
+
+      console.log("Shortest path algorithms");
+
+      function dijkstra(graph, src) {
+        var dist = {};
+        var visited = {};
+        var vertices = Object.keys(graph);
+
+        for (var i=0; i<vertices.length; i++) {
+          dist[vertices[i]] = Infinity;
+          visited[vertices[i]] = false;
+        }
+        dist[src] = 0;
+
+        for (var count=0; count<vertices.length-1; count++) {
+          var u = null;
+          var minDist = Infinity;
+          for (var i=0; i<vertices.length; i++) {
+            var v = vertices[i];
+            if (!visited[v] && dist[v] <= minDist) {
+              minDist = dist[v];
+              u = v;
+            }
+          }
+          if (u === null) break;
+          visited[u] = true;
+
+          for (var neighbor in graph[u]) {
+            var weight = graph[u][neighbor];
+            if (!visited[neighbor] && dist[u] + weight < dist[neighbor]) {
+              dist[neighbor] = dist[u] + weight;
+            }
+          }
+        }
+        return dist;
+      }
+
+      var weightedGraph = {
+        A: {B:2, C:4},
+        B: {A:2, D:5, E:10},
+        C: {A:4, D:3},
+        D: {B:5, C:3, E:4, F:11},
+        E: {B:10, D:4, F:2},
+        F: {D:11, E:2}
+      };
+
+      console.log("Dijkstra from A:", dijkstra(weightedGraph, "A"));
+    </script>
+  </head>
+  <body>See console!</body>
+</html>
